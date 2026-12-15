@@ -1,0 +1,52 @@
+[project]
+name = "recon"
+dynamic = ["version"]
+description = "Loan reconciliation between the Core Loan System and the General Ledger"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "typer>=0.16",
+]
+
+[project.scripts]
+recon = "recon.cli:app"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.17",
+    "pytest>=8.4",
+    "ruff>=0.12",
+]
+
+[build-system]
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "vcs"
+raw-options = { fallback_version = "0.0.0" }
+
+[tool.uv]
+cache-keys = [
+    { file = "pyproject.toml" },
+    { git = { commit = true, tags = true } },
+    { env = "SETUPTOOLS_SCM_PRETEND_VERSION" },
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/recon"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+packages = ["recon"]
+mypy_path = "src"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
