@@ -141,6 +141,14 @@ class DBRepository(DuckDB):
         latest = self._query(query)
         return str(latest[0][0]) if latest else None
 
+    def update_ingested_at(self, ingest_id: str, ingested_at: datetime) -> None:
+        statement = exp.update(
+            "ingest_file",
+            {"ingested_at": exp.Placeholder(this="ingested_at")},
+            where="ingest_id = :ingest_id",
+        )
+        self._execute(statement, {"ingest_id": ingest_id, "ingested_at": ingested_at})
+
     def insert_ingest_file(
         self, ingest_id: str, source: str, path: str, sha256: str, row_count: int, ingested_at: datetime
     ) -> None:

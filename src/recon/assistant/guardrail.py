@@ -45,11 +45,21 @@ def _parse_single_select(sql: str) -> exp.Query:
 
 
 def _allow_known_tables(query: exp.Query) -> exp.Query:
-    allowed = ALLOWED_TABLES | {cte.alias_or_name.lower() for cte in query.find_all(exp.CTE)}
     for table in query.find_all(exp.Table):
+        allowed = ALLOWED_TABLES | _visible_ctes(table)
         if not isinstance(table.this, exp.Identifier) or table.db or table.name.lower() not in allowed:
             raise UnsafeSQLError(f"table {table.sql(dialect='duckdb')} is not allowed")
     return query
+
+
+def _visible_ctes(table: exp.Table) -> set[str]:
+    names = set()
+    node = table.parent
+    while node is not None:
+        if isinstance(node, exp.Query) and node.args.get("with_"):
+            names |= {cte.alias_or_name.lower() for cte in node.args["with_"].expressions}
+        node = node.parent
+    return names
 
 
 def _reject_value_building_functions(query: exp.Query) -> exp.Query:

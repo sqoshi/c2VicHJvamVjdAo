@@ -24,11 +24,12 @@ class PipelineService:
         paths = [core_path, ledger_path]
         hashes = [_sha256(path) for path in paths]
         ingest_id = hashlib.sha256("".join(hashes).encode()).hexdigest()[:16]
+        ingested_at = datetime.now(UTC)
         if self._repo.exists_ingest(ingest_id):
+            self._repo.update_ingested_at(ingest_id, ingested_at)
             log.info("files already ingested", extra={"ingest_id": ingest_id})
             return ingest_id
 
-        ingested_at = datetime.now(UTC)
         rows_per_source = {}
         with self._repo.transaction():
             for source_type, path, sha256 in zip(SOURCES, paths, hashes, strict=True):
