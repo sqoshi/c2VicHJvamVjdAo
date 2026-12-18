@@ -5,7 +5,17 @@ description = "Loan reconciliation between the Core Loan System and the General 
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "duckdb>=2.0",
+    "fastapi>=0.120",
+    "openai>=3.71.0",
+    "prometheus-fastapi-instrumentator>=8.1",
+    "pydantic-ai-slim[openai]>=2.0",
+    "pydantic-settings>=2.10",
+    "rich>=15.0",
+    "sqlglot>=27",
+    "structlog>=26.1.0",
     "typer>=0.16",
+    "uvicorn>=0.38",
 ]
 
 [project.scripts]
@@ -13,8 +23,16 @@ recon = "recon.cli:app"
 
 [dependency-groups]
 dev = [
+    "httpx2>=2.18.1",
     "mypy>=1.17",
+    "polars>=2.2",
+    "pre-commit>=4.7.0",
+    "pydantic-evals>=2.81.0",
     "pytest>=8.4",
+    "pytest-benchmark[histogram]>=5.3.1",
+    "pytest-cov>=7.1.0",
+    "pytest-html>=4.2.0",
+    "pytest-memray>=1.11.0",
     "ruff>=0.12",
 ]
 
@@ -29,6 +47,7 @@ raw-options = { fallback_version = "0.0.0" }
 [tool.uv]
 cache-keys = [
     { file = "pyproject.toml" },
+    { file = "src/**" },
     { git = { commit = true, tags = true } },
     { env = "SETUPTOOLS_SCM_PRETEND_VERSION" },
 ]
@@ -48,5 +67,19 @@ packages = ["recon"]
 mypy_path = "src"
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-addopts = "-ra"
+testpaths = ["tests/unit"]
+pythonpath = ["tests/eval"]
+addopts = [
+    "-ra",
+    "--junitxml=tests/reports/unit/junit.xml",
+    "--html=tests/reports/unit/report.html",
+    "--self-contained-html",
+    "--cov=recon",
+    "--cov-report=term",
+    "--cov-report=xml:tests/reports/unit/coverage.xml",
+    "--cov-report=html:tests/reports/unit/htmlcov",
+]
+
+[tool.coverage.run]
+branch = true
+data_file = "tests/reports/unit/.coverage"

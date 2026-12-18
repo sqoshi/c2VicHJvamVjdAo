@@ -1,0 +1,246 @@
+{
+  "io": {
+    "total_bytes_read": 11010048,
+    "total_bytes_written": 1125646336,
+    "total_read_operations": 42,
+    "total_read_time": 0.047867,
+    "total_write_operations": 4294,
+    "total_write_time": 1.096569
+  },
+  "operator": [
+    {
+      "extra_info": {},
+      "intermediate_rows": 0,
+      "intermediate_size_bytes": 0,
+      "name": "RESULT_COLLECTOR",
+      "timing": 2.0899e-05,
+      "type": "RESULT_COLLECTOR",
+      "children": [
+        {
+          "extra_info": {},
+          "intermediate_rows": 1,
+          "intermediate_size_bytes": 8,
+          "name": "BATCH_INSERT",
+          "timing": 180.58837867099993,
+          "type": "BATCH_INSERT",
+          "children": [
+            {
+              "extra_info": {
+                "Projections": [
+                  "run_id",
+                  "source",
+                  "line_no",
+                  "loan_id",
+                  "currency",
+                  "principal",
+                  "interest_rate",
+                  "maturity_date",
+                  "status",
+                  "invalid_fields",
+                  "fingerprint"
+                ],
+                "Estimated Cardinality": "25000000"
+              },
+              "intermediate_rows": 25002500,
+              "intermediate_size_bytes": 7105605016,
+              "name": "PROJECTION",
+              "timing": 58.66646825900001,
+              "type": "PROJECTION",
+              "children": [
+                {
+                  "extra_info": {
+                    "Projections": [
+                      "line_no",
+                      "loan_id",
+                      "currency",
+                      "principal",
+                      "interest_rate",
+                      "maturity_date",
+                      "status",
+                      "invalid_fields"
+                    ],
+                    "Estimated Cardinality": "25000000"
+                  },
+                  "intermediate_rows": 25002500,
+                  "intermediate_size_bytes": 2707328216,
+                  "name": "PROJECTION",
+                  "timing": 46.72323647199999,
+                  "type": "PROJECTION",
+                  "children": [
+                    {
+                      "extra_info": {
+                        "Projections": [
+                          "line_no",
+                          "loan_id",
+                          "currency",
+                          "principal",
+                          "interest_rate",
+                          "maturity_date",
+                          "status",
+                          "parsed_principal",
+                          "parsed_interest_rate",
+                          "parsed_maturity_date"
+                        ],
+                        "Estimated Cardinality": "25000000"
+                      },
+                      "intermediate_rows": 25002500,
+                      "intermediate_size_bytes": 3526207672,
+                      "name": "PROJECTION",
+                      "timing": 5.470300626999999,
+                      "type": "PROJECTION",
+                      "children": [
+                        {
+                          "extra_info": {
+                            "Projections": [
+                              "line_no",
+                              "loan_id",
+                              "currency",
+                              "principal",
+                              "interest_rate",
+                              "maturity_date",
+                              "status"
+                            ],
+                            "Estimated Cardinality": "25000000"
+                          },
+                          "intermediate_rows": 25002500,
+                          "intermediate_size_bytes": 2619525808,
+                          "name": "PROJECTION",
+                          "timing": 5.2403886459999995,
+                          "type": "PROJECTION",
+                          "children": [
+                            {
+                              "extra_info": {
+                                "Projections": [
+                                  "line_no",
+                                  "regexp_replace(loan_id, '^[\\s\\p{Z}]+|[\\s\\p{Z}]+$', '', 'g')",
+                                  "regexp_replace(currency, '^[\\s\\p{Z}]+|[\\s\\p{Z}]+$', '', 'g')",
+                                  "regexp_replace(principal, '^[\\s\\p{Z}]+|[\\s\\p{Z}]+$', '', 'g')",
+                                  "regexp_replace(interest_rate, '^[\\s\\p{Z}]+|[\\s\\p{Z}]+$', '', 'g')",
+                                  "regexp_replace(maturity_date, '^[\\s\\p{Z}]+|[\\s\\p{Z}]+$', '', 'g')",
+                                  "regexp_replace(status, '^[\\s\\p{Z}]+|[\\s\\p{Z}]+$', '', 'g')"
+                                ],
+                                "Estimated Cardinality": "25000000"
+                              },
+                              "intermediate_rows": 25002500,
+                              "intermediate_size_bytes": 2619525808,
+                              "name": "PROJECTION",
+                              "timing": 23.415223412,
+                              "type": "PROJECTION",
+                              "children": [
+                                {
+                                  "extra_info": {
+                                    "Table": "test_run.main.raw_loan",
+                                    "Type": "Sequential Scan",
+                                    "Projections": [
+                                      "line_no",
+                                      "loan_id",
+                                      "currency",
+                                      "principal",
+                                      "interest_rate",
+                                      "maturity_date",
+                                      "status"
+                                    ],
+                                    "Filters": [
+                                      "(ingest_id = '408c9f019fe9d5b4')",
+                                      "(source = 'core')"
+                                    ],
+                                    "Estimated Cardinality": "25000000"
+                                  },
+                                  "intermediate_rows": 25002500,
+                                  "intermediate_size_bytes": 2620611184,
+                                  "name": "SEQ_SCAN",
+                                  "row_groups_scanned": 213,
+                                  "rows_scanned": 25109755,
+                                  "timing": 6.625621977000001,
+                                  "total_row_groups_to_scan": 434,
+                                  "type": "TABLE_SCAN"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "optimizer": {
+    "aggregate_function_rewriter": 1.1251e-05,
+    "aggregate_reuse": 1.0279e-05,
+    "build_side_probe_side": 3.727e-06,
+    "column_lifetime": 6.2859e-05,
+    "common_aggregate": 4.81e-07,
+    "common_subexpressions": 0.001189877,
+    "common_subplan": 1.8324e-05,
+    "cte_filter_pusher": 9.42e-07,
+    "cte_inlining": 1.6982e-05,
+    "deliminator": 1.583e-06,
+    "duplicate_groups": 5.9512e-05,
+    "empty_result_pullup": 4.81e-07,
+    "expression_rewriter": 0.001162545,
+    "filter_pullup": 1.253e-06,
+    "filter_pushdown": 7.1485e-05,
+    "grouping_sets": 5.239e-06,
+    "in_clause": 4.449e-06,
+    "join_elimination": 7.904e-06,
+    "join_filter_pushdown": 3.997e-06,
+    "join_order": 0.000204787,
+    "late_materialization": 1.513e-06,
+    "limit_pushdown": 6.91e-07,
+    "outer_join_simplification": 2.2603e-05,
+    "partial_aggregate_pushdown": 5.25e-06,
+    "partitioned_execution": 9.01e-07,
+    "projection_placement": 0.000126348,
+    "projection_pullup": 0.000191502,
+    "redundant_order_keys": 5.21e-06,
+    "regex_range": 8.41e-07,
+    "reorder_filter": 6.923e-06,
+    "row_group_pruner": 4.21e-07,
+    "row_number_rewriter": 6.11e-07,
+    "sampling_pushdown": 6.31e-07,
+    "scalar_fn_pushdown": 4.31e-07,
+    "self_join_aggregate": 1.513e-06,
+    "statistics_propagation": 0.000165162,
+    "top_n": 6.01e-07,
+    "top_n_window_elimination": 3.406e-06,
+    "total_time": 0.003692222,
+    "type_pushdown": 6.21e-07,
+    "unnest_rewriter": 1.493e-06,
+    "unused_columns": 0.00010021,
+    "window_self_join": 1.052e-06
+  },
+  "physical_planner": {
+    "column_binding": 5.9302e-05,
+    "create_plan": 4.7379e-05,
+    "resolve_types": 6.91e-07,
+    "total_time": 0.000128132
+  },
+  "planner": {
+    "binding_time": 0.008379734,
+    "total_time": 0.008978565
+  },
+  "query": {
+    "cpu_time": 326.72963896299984,
+    "sql": "INSERT INTO loan (run_id, source, line_no, loan_id, currency, principal, interest_rate, maturity_date, status, invalid_fields, fingerprint) WITH trimmed AS (SELECT line_no, NULLIF(REGEXP_REPLACE(loan_id, '^[\\s\\p{Z}]+|[\\s\\p{Z}]+$', '', 'g'), '') AS loan_id, NULLIF(REGEXP_REPLACE(currency, '^[\\s\\p{Z}]+|[\\s\\p{Z}]+$', '', 'g'), '') AS currency, NULLIF(REGEXP_REPLACE(principal, '^[\\s\\p{Z}]+|[\\s\\p{Z}]+$', '', 'g'), '') AS principal, NULLIF(REGEXP_REPLACE(interest_rate, '^[\\s\\p{Z}]+|[\\s\\p{Z}]+$', '', 'g'), '') AS interest_rate, NULLIF(REGEXP_REPLACE(maturity_date, '^[\\s\\p{Z}]+|[\\s\\p{Z}]+$', '', 'g'), '') AS maturity_date, NULLIF(REGEXP_REPLACE(status, '^[\\s\\p{Z}]+|[\\s\\p{Z}]+$', '', 'g'), '') AS status FROM raw_loan WHERE ingest_id = $ingest_id AND source = $source), typed AS (SELECT line_no, UPPER(loan_id) AS loan_id, UPPER(currency) AS currency, principal, interest_rate, maturity_date, UPPER(status) AS status, TRY_CAST(principal AS DECIMAL(38, 18)) AS parsed_principal, TRY_CAST(interest_rate AS DECIMAL(38, 18)) AS parsed_interest_rate, CAST(TRY_STRPTIME(maturity_date, '%Y-%m-%d') AS DATE) AS parsed_maturity_date FROM trimmed), validated AS (SELECT line_no, loan_id, currency, CAST(ROUND(parsed_principal, 2) AS DECIMAL(38, 2)) AS principal, CAST(ROUND(parsed_interest_rate, 4) AS DECIMAL(38, 4)) AS interest_rate, parsed_maturity_date AS maturity_date, status, LIST_CONCAT(CASE WHEN loan_id IS NULL THEN ['loan_id'] ELSE [] END, CASE WHEN NOT currency IS NULL AND NOT REGEXP_FULL_MATCH(currency, '[A-Z]{3}') THEN ['currency'] ELSE [] END, CASE WHEN NOT principal IS NULL AND parsed_principal IS NULL THEN ['principal'] ELSE [] END, CASE WHEN NOT interest_rate IS NULL AND parsed_interest_rate IS NULL THEN ['interest_rate'] ELSE [] END, CASE WHEN NOT maturity_date IS NULL AND parsed_maturity_date IS NULL THEN ['maturity_date'] ELSE [] END, CASE WHEN NOT status IS NULL AND NOT status IN ('ACTIVE', 'CLOSED') THEN ['status'] ELSE [] END) AS invalid_fields FROM typed) SELECT $run_id AS run_id, $source AS source, line_no, loan_id, currency, principal, interest_rate, maturity_date, status, invalid_fields, SHA256(TO_JSON(STRUCT_PACK(currency := CASE WHEN LIST_CONTAINS(invalid_fields, 'currency') THEN 'INVALID in ' || $source ELSE CAST(currency AS TEXT) END, principal := CASE WHEN LIST_CONTAINS(invalid_fields, 'principal') THEN 'INVALID in ' || $source ELSE CAST(principal AS TEXT) END, interest_rate := CASE WHEN LIST_CONTAINS(invalid_fields, 'interest_rate') THEN 'INVALID in ' || $source ELSE CAST(interest_rate AS TEXT) END, maturity_date := CASE WHEN LIST_CONTAINS(invalid_fields, 'maturity_date') THEN 'INVALID in ' || $source ELSE CAST(maturity_date AS TEXT) END, status := CASE WHEN LIST_CONTAINS(invalid_fields, 'status') THEN 'INVALID in ' || $source ELSE CAST(status AS TEXT) END))) AS fingerprint FROM validated",
+    "total_intermediate_rows": 150015001,
+    "total_intermediate_size_bytes": 21198803712,
+    "total_row_groups_scanned": 213,
+    "total_row_groups_to_scan": 434,
+    "total_rows_scanned": 25109755,
+    "total_time": 67.362207914
+  },
+  "system": {
+    "blocked_thread_time": 15.485143,
+    "peak_buffer_memory": 2002011065,
+    "peak_streaming_buffer_size": 0,
+    "peak_temp_dir_size": 0,
+    "total_bytes_spilled": 0,
+    "total_memory_allocated": 0
+  }
+}

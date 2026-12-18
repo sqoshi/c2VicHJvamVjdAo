@@ -4,19 +4,25 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-.coverage
-htmlcov/
 dist/
 build/
 *.egg-info/
 
 *.duckdb
 *.duckdb.wal
-*.db
-*.sqlite
 results.csv
-out/
 
 .env
 .idea/
 .vscode/
+
+tests/reports/**
+!tests/reports/**/
+!tests/reports/unit/report.html
+!tests/reports/eval/report.html
+!tests/reports/perf/report.html
+!tests/reports/perf/histogram.svg
+!tests/reports/perf/memray/*.html
+!tests/reports/perf/profile/**/*.json
+docs/TASK.md
+docs/NOTES.md

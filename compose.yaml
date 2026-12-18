@@ -1,0 +1,78 @@
+name: recon
+
+x-recon: &recon
+  build:
+    context: .
+    args:
+      VERSION: ${VERSION:-0.0.0}
+  image: recon:local
+  volumes:
+    - state:/var/lib/recon
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  api:
+    <<: *recon
+    entrypoint: ["uvicorn", "recon.reporting.api:app"]
+    command: []
+    environment:
+      UVICORN_HOST: 0.0.0.0
+      UVICORN_PORT: "8000"
+      RECON_AUTH: ${RECON_AUTH:-true}
+      RECON_AUTH_USERNAME: ${RECON_AUTH_USERNAME:-admin}
+      RECON_AUTH_PASSWORD: ${RECON_AUTH_PASSWORD:-admin}
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
+  cli:
+    <<: *recon
+    profiles: [cli]
+    volumes:
+      - state:/var/lib/recon
+      - ./data:/input:ro
+    environment:
+      RECON_MEMORY_LIMIT: ${RECON_MEMORY_LIMIT:-750MB}
+      RECON_LLM_MODEL: ${RECON_LLM_MODEL:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    mem_limit: ${CONTAINER_MEMORY_LIMIT:-1500m}
+    memswap_limit: ${CONTAINER_MEMORY_LIMIT:-1500m}
+
+  tests:
+    build:
+      context: .
+      target: test
+    profiles: [test]
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      PYTEST_ADDOPTS: -p no:cacheprovider
+    volumes:
+      - ./tests/reports:/app/tests/reports
+
+  perf:
+    build:
+      context: .
+      target: test
+    profiles: [perf]
+    user: "${UID:-1000}:${GID:-1000}"
+    command: ["pytest", "tests/perf"]
+    environment:
+      PERF_ROWS: ${PERF_ROWS:-1000000}
+      RECON_MEMORY_LIMIT: ${RECON_MEMORY_LIMIT:-750MB}
+    volumes:
+      - ./tests/reports:/app/tests/reports
+    mem_limit: ${CONTAINER_MEMORY_LIMIT:-1500m}
+    memswap_limit: ${CONTAINER_MEMORY_LIMIT:-1500m}
+
+volumes:
+  state:

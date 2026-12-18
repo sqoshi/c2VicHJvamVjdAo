@@ -22,12 +22,26 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-editable
 
 
+FROM builder AS test
+
+ENV UV_NO_DEV=0 \
+    PATH=/app/.venv/bin:$PATH
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-editable
+COPY tests ./tests
+COPY data ./data
+CMD ["pytest"]
+
+
 FROM python:3.14-slim-trixie AS runtime
 
-RUN useradd --system --uid 10001 --no-create-home --no-log-init app
+RUN useradd --system --uid 10001 --no-create-home --no-log-init app \
+    && install --directory --owner app --group app /var/lib/recon
 COPY --from=builder /app/.venv /app/.venv
 ENV PATH=/app/.venv/bin:$PATH \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    RECON_DATABASE=/var/lib/recon/recon.duckdb
+WORKDIR /var/lib/recon
 USER 10001
 
 ENTRYPOINT ["recon"]

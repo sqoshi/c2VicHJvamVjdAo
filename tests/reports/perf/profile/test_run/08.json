@@ -1,0 +1,158 @@
+{
+  "io": {
+    "total_bytes_read": 251133952,
+    "total_bytes_written": 811637177,
+    "total_read_operations": 2765,
+    "total_read_time": 0.329679,
+    "total_write_operations": 3902,
+    "total_write_time": 8.781927
+  },
+  "operator": [
+    {
+      "extra_info": {},
+      "intermediate_rows": 0,
+      "intermediate_size_bytes": 0,
+      "name": "RESULT_COLLECTOR",
+      "timing": 2.4418e-05,
+      "type": "RESULT_COLLECTOR",
+      "children": [
+        {
+          "extra_info": {
+            "FORMAT": "CSV"
+          },
+          "intermediate_rows": 1,
+          "intermediate_size_bytes": 8,
+          "name": "BATCH_COPY_TO_FILE",
+          "timing": 4.634046091,
+          "type": "BATCH_COPY_TO_FILE",
+          "children": [
+            {
+              "extra_info": {
+                "Order By": "loan_id ASC",
+                "Estimated Cardinality": "5000500"
+              },
+              "intermediate_rows": 25002500,
+              "intermediate_size_bytes": 1203245504,
+              "name": "ORDER_BY",
+              "timing": 51.61608320700001,
+              "type": "ORDER_BY",
+              "children": [
+                {
+                  "extra_info": {
+                    "Projections": [
+                      "loan_id",
+                      "status",
+                      "mismatched_fields"
+                    ],
+                    "Estimated Cardinality": "5000500"
+                  },
+                  "intermediate_rows": 25002500,
+                  "intermediate_size_bytes": 1206408216,
+                  "name": "PROJECTION",
+                  "timing": 12.872094650999998,
+                  "type": "PROJECTION",
+                  "children": [
+                    {
+                      "extra_info": {
+                        "Table": "test_run.main.recon_result",
+                        "Type": "Sequential Scan",
+                        "Projections": [
+                          "loan_id",
+                          "status",
+                          "mismatched_fields"
+                        ],
+                        "Filters": "(run_id = '2f023ca7-a685-5994-b0e4-1dc9a10d6ddb')",
+                        "Estimated Cardinality": "5000500"
+                      },
+                      "intermediate_rows": 25002500,
+                      "intermediate_size_bytes": 1211448216,
+                      "name": "SEQ_SCAN",
+                      "row_groups_scanned": 215,
+                      "rows_scanned": 25002500,
+                      "timing": 5.347868483,
+                      "total_row_groups_to_scan": 215,
+                      "type": "TABLE_SCAN"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "optimizer": {
+    "aggregate_function_rewriter": 1.4829e-05,
+    "aggregate_reuse": 2.936e-06,
+    "build_side_probe_side": 2.425e-06,
+    "column_lifetime": 1.0771e-05,
+    "common_aggregate": 4.71e-07,
+    "common_subexpressions": 3.2844e-05,
+    "common_subplan": 3.2413e-05,
+    "cte_filter_pusher": 8.21e-07,
+    "cte_inlining": 7.52e-07,
+    "deliminator": 1.913e-06,
+    "duplicate_groups": 8.196e-06,
+    "empty_result_pullup": 4.61e-07,
+    "expression_rewriter": 0.000198668,
+    "filter_pullup": 1.273e-06,
+    "filter_pushdown": 4.7192e-05,
+    "grouping_sets": 9.51e-07,
+    "in_clause": 1.102e-06,
+    "join_elimination": 2.725e-06,
+    "join_filter_pushdown": 1.112e-06,
+    "join_order": 7.2151e-05,
+    "late_materialization": 1.062e-06,
+    "limit_pushdown": 4.81e-07,
+    "outer_join_simplification": 6.583e-06,
+    "partial_aggregate_pushdown": 1.613e-06,
+    "partitioned_execution": 1.363e-06,
+    "projection_placement": 1.2745e-05,
+    "projection_pullup": 2.0721e-05,
+    "redundant_order_keys": 6.713e-06,
+    "regex_range": 8.52e-07,
+    "reorder_filter": 8.71e-07,
+    "row_group_pruner": 4.41e-07,
+    "row_number_rewriter": 5.72e-07,
+    "sampling_pushdown": 4.61e-07,
+    "scalar_fn_pushdown": 3.5e-07,
+    "self_join_aggregate": 1.482e-06,
+    "statistics_propagation": 6.5959e-05,
+    "top_n": 5.91e-07,
+    "top_n_window_elimination": 3.096e-06,
+    "total_time": 0.000854699,
+    "type_pushdown": 4.11e-07,
+    "unnest_rewriter": 1.292e-06,
+    "unused_columns": 3.9036e-05,
+    "window_self_join": 1.012e-06
+  },
+  "physical_planner": {
+    "column_binding": 1.2484e-05,
+    "create_plan": 3.3265e-05,
+    "resolve_types": 7.61e-07,
+    "total_time": 8.4164e-05
+  },
+  "planner": {
+    "binding_time": 0.00241728,
+    "total_time": 0.002953938
+  },
+  "query": {
+    "cpu_time": 74.47011685,
+    "sql": "COPY (SELECT CASE WHEN REGEXP_MATCHES(loan_id, '^[=+\\-@\\t\\r]') THEN '''' || loan_id ELSE loan_id END AS loan_id, status, ARRAY_TO_STRING(mismatched_fields, ';') AS mismatched_fields FROM recon_result WHERE run_id = $run_id ORDER BY loan_id NULLS FIRST) TO $path WITH (HEADER, USE_TMP_FILE FALSE)",
+    "total_intermediate_rows": 75007501,
+    "total_intermediate_size_bytes": 3621101944,
+    "total_row_groups_scanned": 215,
+    "total_row_groups_to_scan": 215,
+    "total_rows_scanned": 25002500,
+    "total_time": 7.650253876
+  },
+  "system": {
+    "blocked_thread_time": 0.5472140000000001,
+    "peak_buffer_memory": 2024329360,
+    "peak_streaming_buffer_size": 0,
+    "peak_temp_dir_size": 209977344,
+    "total_bytes_spilled": 307462144,
+    "total_memory_allocated": 5779488768
+  }
+}

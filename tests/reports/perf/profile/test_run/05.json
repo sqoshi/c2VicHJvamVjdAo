@@ -1,0 +1,181 @@
+{
+  "io": {
+    "total_bytes_read": 52166656,
+    "total_bytes_written": 0,
+    "total_read_operations": 199,
+    "total_read_time": 0.142709,
+    "total_write_operations": 0,
+    "total_write_time": 0.0
+  },
+  "operator": [
+    {
+      "extra_info": {},
+      "intermediate_rows": 0,
+      "intermediate_size_bytes": 0,
+      "name": "RESULT_COLLECTOR",
+      "timing": 0.000240896,
+      "type": "RESULT_COLLECTOR",
+      "children": [
+        {
+          "extra_info": {
+            "Projections": [
+              "__internal_decompress_string(#0)",
+              "#1",
+              "#2"
+            ],
+            "Estimated Cardinality": "10000000"
+          },
+          "intermediate_rows": 2,
+          "intermediate_size_bytes": 64,
+          "name": "PROJECTION",
+          "timing": 1.5319e-05,
+          "type": "PROJECTION",
+          "children": [
+            {
+              "extra_info": {
+                "Groups": "#0",
+                "Aggregates": [
+                  "count_star() FILTER (WHERE #0) Filter: #0",
+                  "count_star()"
+                ],
+                "Estimated Cardinality": "10000000"
+              },
+              "intermediate_rows": 2,
+              "intermediate_size_bytes": 48,
+              "name": "HASH_GROUP_BY",
+              "timing": 1.444723917,
+              "type": "HASH_GROUP_BY",
+              "children": [
+                {
+                  "extra_info": {
+                    "Projections": [
+                      "source",
+                      "(length(invalid_fields) > 0)"
+                    ],
+                    "Estimated Cardinality": "10000000"
+                  },
+                  "intermediate_rows": 50000000,
+                  "intermediate_size_bytes": 456211584,
+                  "name": "PROJECTION",
+                  "timing": 0.3395011679999998,
+                  "type": "PROJECTION",
+                  "children": [
+                    {
+                      "extra_info": {
+                        "Projections": [
+                          "__internal_compress_string_ubigint(#0)",
+                          "#1"
+                        ],
+                        "Estimated Cardinality": "10000000"
+                      },
+                      "intermediate_rows": 50000000,
+                      "intermediate_size_bytes": 1206251584,
+                      "name": "PROJECTION",
+                      "timing": 0.32539578600000013,
+                      "type": "PROJECTION",
+                      "children": [
+                        {
+                          "extra_info": {
+                            "Table": "test_run.main.loan",
+                            "Type": "Sequential Scan",
+                            "Projections": [
+                              "source",
+                              "invalid_fields"
+                            ],
+                            "Filters": "(run_id = '2f023ca7-a685-5994-b0e4-1dc9a10d6ddb')",
+                            "Estimated Cardinality": "10000000"
+                          },
+                          "intermediate_rows": 50000000,
+                          "intermediate_size_bytes": 1606251584,
+                          "name": "SEQ_SCAN",
+                          "row_groups_scanned": 434,
+                          "rows_scanned": 50000000,
+                          "timing": 2.2114477740000003,
+                          "total_row_groups_to_scan": 434,
+                          "type": "TABLE_SCAN"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "optimizer": {
+    "aggregate_function_rewriter": 3.197e-05,
+    "aggregate_reuse": 6.432e-06,
+    "build_side_probe_side": 4.127e-06,
+    "column_lifetime": 2.4446e-05,
+    "common_aggregate": 1.1572e-05,
+    "common_subexpressions": 1.3366e-05,
+    "common_subplan": 6.6816e-05,
+    "cte_filter_pusher": 1.212e-06,
+    "cte_inlining": 1.022e-06,
+    "deliminator": 2.515e-06,
+    "duplicate_groups": 1.4377e-05,
+    "empty_result_pullup": 7.71e-07,
+    "expression_rewriter": 0.000242809,
+    "filter_pullup": 1.913e-06,
+    "filter_pushdown": 8.6354e-05,
+    "grouping_sets": 1.323e-06,
+    "in_clause": 9.92e-07,
+    "join_elimination": 2.095e-05,
+    "join_filter_pushdown": 2.675e-06,
+    "join_order": 0.000151146,
+    "late_materialization": 2.094e-06,
+    "limit_pushdown": 1.072e-06,
+    "outer_join_simplification": 9.688e-06,
+    "partial_aggregate_pushdown": 2.414e-06,
+    "partitioned_execution": 4.429e-06,
+    "projection_placement": 8.2426e-05,
+    "projection_pullup": 6.472e-06,
+    "redundant_order_keys": 2.4135e-05,
+    "regex_range": 9.62e-07,
+    "reorder_filter": 2.114e-06,
+    "row_group_pruner": 8.62e-07,
+    "row_number_rewriter": 1.373e-06,
+    "sampling_pushdown": 9.82e-07,
+    "scalar_fn_pushdown": 8.81e-07,
+    "self_join_aggregate": 2.775e-06,
+    "statistics_propagation": 0.000420484,
+    "top_n": 1.002e-06,
+    "top_n_window_elimination": 6.503e-06,
+    "total_time": 0.001905773,
+    "type_pushdown": 8.22e-07,
+    "unnest_rewriter": 1.974e-06,
+    "unused_columns": 6.7547e-05,
+    "window_self_join": 1.393e-06
+  },
+  "physical_planner": {
+    "column_binding": 2.5889e-05,
+    "create_plan": 0.000417119,
+    "resolve_types": 1.192e-06,
+    "total_time": 0.000490126
+  },
+  "planner": {
+    "binding_time": 0.005378267,
+    "total_time": 0.0059879
+  },
+  "query": {
+    "cpu_time": 4.321324860000001,
+    "sql": "SELECT source, COUNT(*) FILTER(WHERE LENGTH(invalid_fields) > 0), COUNT(*) FROM loan WHERE run_id = $run_id GROUP BY source",
+    "total_intermediate_rows": 150000004,
+    "total_intermediate_size_bytes": 3268714864,
+    "total_row_groups_scanned": 434,
+    "total_row_groups_to_scan": 434,
+    "total_rows_scanned": 50000000,
+    "total_time": 0.389250289
+  },
+  "system": {
+    "blocked_thread_time": 0.003817,
+    "peak_buffer_memory": 1491818496,
+    "peak_streaming_buffer_size": 32,
+    "peak_temp_dir_size": 0,
+    "total_bytes_spilled": 0,
+    "total_memory_allocated": 9961472
+  }
+}
