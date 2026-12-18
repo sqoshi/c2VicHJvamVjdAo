@@ -1,0 +1,191 @@
+{
+  "io": {
+    "total_bytes_read": 1697404425,
+    "total_bytes_written": 421789696,
+    "total_read_operations": 54,
+    "total_read_time": 4.279058,
+    "total_write_operations": 1609,
+    "total_write_time": 0.261098
+  },
+  "operator": [
+    {
+      "extra_info": {},
+      "intermediate_rows": 0,
+      "intermediate_size_bytes": 0,
+      "name": "RESULT_COLLECTOR",
+      "timing": 5.3742e-05,
+      "type": "RESULT_COLLECTOR",
+      "children": [
+        {
+          "extra_info": {},
+          "intermediate_rows": 1,
+          "intermediate_size_bytes": 8,
+          "name": "BATCH_INSERT",
+          "timing": 4.829223152000012,
+          "type": "BATCH_INSERT",
+          "children": [
+            {
+              "extra_info": {
+                "Projections": [
+                  "ingest_id",
+                  "source",
+                  "line_no",
+                  "loan_id",
+                  "customer_name",
+                  "currency",
+                  "principal",
+                  "interest_rate",
+                  "maturity_date",
+                  "status"
+                ],
+                "Estimated Cardinality": "42"
+              },
+              "intermediate_rows": 25002500,
+              "intermediate_size_bytes": 3872511072,
+              "name": "PROJECTION",
+              "timing": 0.11393531500000097,
+              "type": "PROJECTION",
+              "children": [
+                {
+                  "extra_info": {
+                    "Projections": [
+                      "#0",
+                      "#1",
+                      "#2",
+                      "#3",
+                      "#4",
+                      "#5",
+                      "#6",
+                      "#7"
+                    ],
+                    "Estimated Cardinality": "42"
+                  },
+                  "intermediate_rows": 25002500,
+                  "intermediate_size_bytes": 3022021600,
+                  "name": "PROJECTION",
+                  "timing": 0.00892699300000016,
+                  "type": "PROJECTION",
+                  "children": [
+                    {
+                      "extra_info": {
+                        "Projections": "row_number() OVER ()",
+                        "Estimated Cardinality": "42"
+                      },
+                      "intermediate_rows": 25002500,
+                      "intermediate_size_bytes": 3022021600,
+                      "name": "STREAMING_WINDOW",
+                      "timing": 0.023658351999999692,
+                      "type": "STREAMING_WINDOW",
+                      "children": [
+                        {
+                          "bytes_scanned": 1697404425,
+                          "extra_info": {
+                            "Function": "READ_CSV",
+                            "Projections": [
+                              "loan_id",
+                              "customer_name",
+                              "currency",
+                              "principal",
+                              "interest_rate",
+                              "maturity_date",
+                              "status"
+                            ],
+                            "Estimated Cardinality": "42",
+                            "Total Files Read": "1",
+                            "Filename(s)": "/home/psoft/Workspaces/solutions/c2VicHJvamVjdAo/tests/reports/perf/work/data/25000000/core.csv"
+                          },
+                          "intermediate_rows": 25002500,
+                          "intermediate_size_bytes": 2822001600,
+                          "name": "READ_CSV",
+                          "row_groups_scanned": 0,
+                          "rows_scanned": 25002500,
+                          "timing": 7.963361163999976,
+                          "total_row_groups_to_scan": 0,
+                          "type": "TABLE_SCAN"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "optimizer": {
+    "aggregate_function_rewriter": 1.1311e-05,
+    "aggregate_reuse": 5.109e-06,
+    "build_side_probe_side": 2.003e-06,
+    "column_lifetime": 1.8916e-05,
+    "common_aggregate": 4.11e-07,
+    "common_subexpressions": 1.1011e-05,
+    "common_subplan": 2.1029e-05,
+    "cte_filter_pusher": 9.12e-07,
+    "cte_inlining": 5.12e-07,
+    "deliminator": 1.673e-06,
+    "duplicate_groups": 1.0971e-05,
+    "empty_result_pullup": 9.02e-07,
+    "expression_rewriter": 5.4483e-05,
+    "filter_pullup": 8.42e-07,
+    "filter_pushdown": 1.0951e-05,
+    "grouping_sets": 7.52e-07,
+    "in_clause": 8.61e-07,
+    "join_elimination": 3.086e-06,
+    "join_filter_pushdown": 9.92e-07,
+    "join_order": 0.000114516,
+    "late_materialization": 1.293e-06,
+    "limit_pushdown": 5.61e-07,
+    "outer_join_simplification": 1.039e-05,
+    "partial_aggregate_pushdown": 1.583e-06,
+    "partitioned_execution": 6.01e-07,
+    "projection_placement": 3.2351e-05,
+    "projection_pullup": 1.3526e-05,
+    "redundant_order_keys": 5.91e-07,
+    "regex_range": 1.132e-06,
+    "reorder_filter": 6.91e-07,
+    "row_group_pruner": 4.01e-07,
+    "row_number_rewriter": 8.92e-07,
+    "sampling_pushdown": 4.41e-07,
+    "scalar_fn_pushdown": 7.424e-06,
+    "self_join_aggregate": 1.813e-06,
+    "statistics_propagation": 2.1521e-05,
+    "top_n": 5.81e-07,
+    "top_n_window_elimination": 3.788e-06,
+    "total_time": 0.000600862,
+    "type_pushdown": 6.542e-06,
+    "unnest_rewriter": 1.203e-06,
+    "unused_columns": 2.7261e-05,
+    "window_self_join": 1.413e-06
+  },
+  "physical_planner": {
+    "column_binding": 1.1983e-05,
+    "create_plan": 5.0515e-05,
+    "resolve_types": 3.71e-07,
+    "total_time": 7.963e-05
+  },
+  "planner": {
+    "binding_time": 0.000988202,
+    "total_time": 0.001280462
+  },
+  "query": {
+    "cpu_time": 12.939158717999991,
+    "sql": "INSERT INTO raw_loan (ingest_id, source, line_no, loan_id, customer_name, currency, principal, interest_rate, maturity_date, status) SELECT $ingest_id AS ingest_id, $source AS source, ROW_NUMBER() OVER () + 1 AS line_no, \"loan_id\" AS loan_id, \"customer_name\" AS customer_name, \"currency\" AS currency, \"principal\" AS principal, \"interest_rate\" AS interest_rate, \"maturity_date\" AS maturity_date, \"status\" AS status FROM READ_CSV($path, delim = $separator, header = TRUE, auto_detect = FALSE, \"columns\" = $columns)",
+    "total_bytes_scanned": 1697404425,
+    "total_intermediate_rows": 100010001,
+    "total_intermediate_size_bytes": 12738555880,
+    "total_row_groups_scanned": 0,
+    "total_row_groups_to_scan": 0,
+    "total_rows_scanned": 25002500,
+    "total_time": 39.435474998
+  },
+  "system": {
+    "blocked_thread_time": 39.324259,
+    "peak_buffer_memory": 493625358,
+    "peak_streaming_buffer_size": 0,
+    "peak_temp_dir_size": 0,
+    "total_bytes_spilled": 0,
+    "total_memory_allocated": 1697513472
+  }
+}

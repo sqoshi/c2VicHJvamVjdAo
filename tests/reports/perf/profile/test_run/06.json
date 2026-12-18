@@ -1,0 +1,409 @@
+{
+  "io": {
+    "total_bytes_read": 90434568192,
+    "total_bytes_written": 91462139904,
+    "total_read_operations": 474050,
+    "total_read_time": 1873.461052,
+    "total_write_operations": 475768,
+    "total_write_time": 255.361152
+  },
+  "operator": [
+    {
+      "extra_info": {},
+      "intermediate_rows": 0,
+      "intermediate_size_bytes": 0,
+      "name": "RESULT_COLLECTOR",
+      "timing": 2.2023e-05,
+      "type": "RESULT_COLLECTOR",
+      "children": [
+        {
+          "extra_info": {},
+          "intermediate_rows": 1,
+          "intermediate_size_bytes": 8,
+          "name": "INSERT",
+          "timing": 128.447102549999,
+          "type": "INSERT",
+          "children": [
+            {
+              "extra_info": {
+                "CTE Name": "per_loan",
+                "Table Index": "1",
+                "Execution Mode": "MATERIALIZED",
+                "Order Mode": "UNORDERED",
+                "Materialized Consumers": "2",
+                "Estimated Cardinality": "311009"
+              },
+              "intermediate_rows": 0,
+              "intermediate_size_bytes": 0,
+              "name": "CTE",
+              "timing": 21.812966153999998,
+              "type": "CTE",
+              "children": [
+                {
+                  "extra_info": {
+                    "Projections": [
+                      "#0",
+                      "__internal_decompress_string(#1)",
+                      "#2",
+                      "#3",
+                      "#4",
+                      "#5",
+                      "#6",
+                      "#7",
+                      "#8"
+                    ],
+                    "Estimated Cardinality": "1555045"
+                  },
+                  "intermediate_rows": 49997500,
+                  "intermediate_size_bytes": 13101618144,
+                  "name": "PROJECTION",
+                  "timing": 0.971868019,
+                  "type": "PROJECTION",
+                  "children": [
+                    {
+                      "extra_info": {
+                        "Groups": [
+                          "#0",
+                          "#1"
+                        ],
+                        "Aggregates": [
+                          "count_star()",
+                          "any_value(#2)",
+                          "any_value(#3)",
+                          "any_value(#4)",
+                          "any_value(#5)",
+                          "any_value(#6)",
+                          "any_value(#7)"
+                        ],
+                        "Estimated Cardinality": "1555045"
+                      },
+                      "intermediate_rows": 49997500,
+                      "intermediate_size_bytes": 13101618144,
+                      "name": "HASH_GROUP_BY",
+                      "timing": 2581.9804823329987,
+                      "type": "HASH_GROUP_BY",
+                      "children": [
+                        {
+                          "extra_info": {
+                            "Projections": [
+                              "source",
+                              "loan_id",
+                              "fingerprint",
+                              "CASE  WHEN (list_contains(invalid_fields, 'currency')) THEN (('INVALID in ' || source)) ELSE currency END",
+                              "CASE  WHEN (list_contains(invalid_fields, 'principal')) THEN (('INVALID in ' || source)) ELSE CAST(principal AS VARCHAR) END",
+                              "CASE  WHEN (list_contains(invalid_fields, 'interest_rate')) THEN (('INVALID in ' || source)) ELSE CAST(interest_rate AS VARCHAR) END",
+                              "CASE  WHEN (list_contains(invalid_fields, 'maturity_date')) THEN (('INVALID in ' || source)) ELSE CAST(maturity_date AS VARCHAR) END",
+                              "CASE  WHEN (list_contains(invalid_fields, 'status')) THEN (('INVALID in ' || source)) ELSE status END"
+                            ],
+                            "Estimated Cardinality": "2000000"
+                          },
+                          "intermediate_rows": 50000000,
+                          "intermediate_size_bytes": 12639036136,
+                          "name": "PROJECTION",
+                          "timing": 36.51955273300004,
+                          "type": "PROJECTION",
+                          "children": [
+                            {
+                              "extra_info": {
+                                "Projections": [
+                                  "__internal_compress_string_uhugeint(#0)",
+                                  "#1",
+                                  "#2",
+                                  "#3",
+                                  "#4",
+                                  "#5",
+                                  "#6",
+                                  "#7",
+                                  "#8"
+                                ],
+                                "Estimated Cardinality": "2000000"
+                              },
+                              "intermediate_rows": 50000000,
+                              "intermediate_size_bytes": 12839716136,
+                              "name": "PROJECTION",
+                              "timing": 1.176476893000001,
+                              "type": "PROJECTION",
+                              "children": [
+                                {
+                                  "extra_info": {
+                                    "Expression": "((source = 'core') OR (source = 'ledger'))",
+                                    "Estimated Cardinality": "2000000"
+                                  },
+                                  "intermediate_rows": 50000000,
+                                  "intermediate_size_bytes": 12839716136,
+                                  "name": "FILTER",
+                                  "timing": 4.517285654999999,
+                                  "type": "FILTER",
+                                  "children": [
+                                    {
+                                      "extra_info": {
+                                        "Table": "test_run.main.loan",
+                                        "Type": "Sequential Scan",
+                                        "Projections": [
+                                          "loan_id",
+                                          "source",
+                                          "fingerprint",
+                                          "invalid_fields",
+                                          "currency",
+                                          "principal",
+                                          "interest_rate",
+                                          "maturity_date",
+                                          "status"
+                                        ],
+                                        "Filters": "(run_id = '2f023ca7-a685-5994-b0e4-1dc9a10d6ddb')",
+                                        "Estimated Cardinality": "10000000"
+                                      },
+                                      "intermediate_rows": 50000000,
+                                      "intermediate_size_bytes": 12839716136,
+                                      "name": "SEQ_SCAN",
+                                      "row_groups_scanned": 434,
+                                      "rows_scanned": 50000000,
+                                      "timing": 110.96026310500002,
+                                      "total_row_groups_to_scan": 434,
+                                      "type": "TABLE_SCAN"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "extra_info": {
+                    "Projections": [
+                      "run_id",
+                      "loan_id",
+                      "status",
+                      "mismatched_fields",
+                      "core_fingerprint",
+                      "ledger_fingerprint"
+                    ],
+                    "Estimated Cardinality": "311009"
+                  },
+                  "intermediate_rows": 25002500,
+                  "intermediate_size_bytes": 2628438736,
+                  "name": "PROJECTION",
+                  "timing": 19.49702207299999,
+                  "type": "PROJECTION",
+                  "children": [
+                    {
+                      "extra_info": {
+                        "Projections": [
+                          "loan_id",
+                          "status",
+                          "core_fingerprint",
+                          "ledger_fingerprint",
+                          "core_currency",
+                          "core_principal",
+                          "core_interest_rate",
+                          "core_maturity_date",
+                          "core_status",
+                          "ledger_currency",
+                          "ledger_principal",
+                          "ledger_interest_rate",
+                          "ledger_maturity_date",
+                          "ledger_status"
+                        ],
+                        "Estimated Cardinality": "311009"
+                      },
+                      "intermediate_rows": 25002500,
+                      "intermediate_size_bytes": 5625938560,
+                      "name": "PROJECTION",
+                      "timing": 10.489684216999992,
+                      "type": "PROJECTION",
+                      "children": [
+                        {
+                          "extra_info": {
+                            "Join Type": "FULL",
+                            "Conditions": "loan_id = loan_id",
+                            "Estimated Cardinality": "311009"
+                          },
+                          "intermediate_rows": 25002500,
+                          "intermediate_size_bytes": 6009908160,
+                          "name": "HASH_JOIN",
+                          "timing": 239.4513903149999,
+                          "type": "HASH_JOIN",
+                          "children": [
+                            {
+                              "extra_info": {
+                                "Projections": [
+                                  "#1",
+                                  "#2",
+                                  "#3",
+                                  "#4",
+                                  "#5",
+                                  "#6",
+                                  "#7",
+                                  "#8"
+                                ],
+                                "Estimated Cardinality": "311009"
+                              },
+                              "intermediate_rows": 25000000,
+                              "intermediate_size_bytes": 3000458752,
+                              "name": "PROJECTION",
+                              "timing": 0.08671520700000007,
+                              "type": "PROJECTION",
+                              "children": [
+                                {
+                                  "extra_info": {
+                                    "Expression": "(source = 'core')",
+                                    "Estimated Cardinality": "311009"
+                                  },
+                                  "intermediate_rows": 25000000,
+                                  "intermediate_size_bytes": 3400458752,
+                                  "name": "FILTER",
+                                  "timing": 3.8960581139999997,
+                                  "type": "FILTER",
+                                  "children": [
+                                    {
+                                      "extra_info": {
+                                        "CTE Index": "1",
+                                        "Estimated Cardinality": "1555045"
+                                      },
+                                      "intermediate_rows": 49997500,
+                                      "intermediate_size_bytes": 6799660000,
+                                      "name": "CTE_SCAN",
+                                      "timing": 271.784673103,
+                                      "type": "CTE_SCAN"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "extra_info": {
+                                "Projections": [
+                                  "#1",
+                                  "#2",
+                                  "#3",
+                                  "#4",
+                                  "#5",
+                                  "#6",
+                                  "#7",
+                                  "#8"
+                                ],
+                                "Estimated Cardinality": "311009"
+                              },
+                              "intermediate_rows": 24997500,
+                              "intermediate_size_bytes": 3000338976,
+                              "name": "PROJECTION",
+                              "timing": 0.11317114999999998,
+                              "type": "PROJECTION",
+                              "children": [
+                                {
+                                  "extra_info": {
+                                    "Expression": "(source = 'ledger')",
+                                    "Estimated Cardinality": "311009"
+                                  },
+                                  "intermediate_rows": 24997500,
+                                  "intermediate_size_bytes": 3400298976,
+                                  "name": "FILTER",
+                                  "timing": 2.459956502000001,
+                                  "type": "FILTER",
+                                  "children": [
+                                    {
+                                      "extra_info": {
+                                        "CTE Index": "1",
+                                        "Estimated Cardinality": "1555045"
+                                      },
+                                      "intermediate_rows": 49997500,
+                                      "intermediate_size_bytes": 6799660000,
+                                      "name": "CTE_SCAN",
+                                      "timing": 365.15306256599985,
+                                      "type": "CTE_SCAN"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "optimizer": {
+    "aggregate_function_rewriter": 1.8945e-05,
+    "aggregate_reuse": 1.7874e-05,
+    "build_side_probe_side": 2.3384e-05,
+    "column_lifetime": 9.3427e-05,
+    "common_aggregate": 3.9865e-05,
+    "common_subexpressions": 0.000213043,
+    "common_subplan": 0.000934857,
+    "cte_filter_pusher": 0.000134474,
+    "cte_inlining": 3.6218e-05,
+    "deliminator": 1.673e-06,
+    "duplicate_groups": 8.9379e-05,
+    "empty_result_pullup": 8.82e-07,
+    "expression_rewriter": 0.000873471,
+    "filter_pullup": 1.413e-06,
+    "filter_pushdown": 0.000124746,
+    "grouping_sets": 6.452e-06,
+    "in_clause": 3.787e-06,
+    "join_elimination": 2.1541e-05,
+    "join_filter_pushdown": 8.706e-06,
+    "join_order": 0.000483404,
+    "late_materialization": 1.843e-06,
+    "limit_pushdown": 8.22e-07,
+    "outer_join_simplification": 3.2181e-05,
+    "partial_aggregate_pushdown": 4.99e-06,
+    "partitioned_execution": 1.403e-06,
+    "projection_placement": 0.00021667,
+    "projection_pullup": 0.000139424,
+    "redundant_order_keys": 1.6782e-05,
+    "regex_range": 1.713e-06,
+    "reorder_filter": 7.775e-06,
+    "row_group_pruner": 5.91e-07,
+    "row_number_rewriter": 7.82e-07,
+    "sampling_pushdown": 6.41e-07,
+    "scalar_fn_pushdown": 6.31e-07,
+    "self_join_aggregate": 4.288e-06,
+    "statistics_propagation": 0.000528129,
+    "top_n": 6.61e-07,
+    "top_n_window_elimination": 4.809e-06,
+    "total_time": 0.004892248,
+    "type_pushdown": 8.61e-07,
+    "unnest_rewriter": 2.044e-06,
+    "unused_columns": 0.000402721,
+    "window_self_join": 1.062e-06
+  },
+  "physical_planner": {
+    "column_binding": 0.000134574,
+    "create_plan": 0.002022864,
+    "resolve_types": 3.276e-06,
+    "total_time": 0.00225838
+  },
+  "planner": {
+    "binding_time": 0.004576512,
+    "total_time": 0.005494206
+  },
+  "query": {
+    "cpu_time": 3799.317752711998,
+    "sql": "INSERT INTO recon_result (run_id, loan_id, status, mismatched_fields, core_fingerprint, ledger_fingerprint) WITH per_loan AS (SELECT source, loan_id, COUNT(*) AS n, ANY_VALUE(fingerprint) AS fingerprint, ANY_VALUE(CASE WHEN LIST_CONTAINS(invalid_fields, 'currency') THEN 'INVALID in ' || source ELSE CAST(currency AS TEXT) END) AS currency, ANY_VALUE(CASE WHEN LIST_CONTAINS(invalid_fields, 'principal') THEN 'INVALID in ' || source ELSE CAST(principal AS TEXT) END) AS principal, ANY_VALUE(CASE WHEN LIST_CONTAINS(invalid_fields, 'interest_rate') THEN 'INVALID in ' || source ELSE CAST(interest_rate AS TEXT) END) AS interest_rate, ANY_VALUE(CASE WHEN LIST_CONTAINS(invalid_fields, 'maturity_date') THEN 'INVALID in ' || source ELSE CAST(maturity_date AS TEXT) END) AS maturity_date, ANY_VALUE(CASE WHEN LIST_CONTAINS(invalid_fields, 'status') THEN 'INVALID in ' || source ELSE CAST(status AS TEXT) END) AS status FROM loan WHERE run_id = $run_id AND NOT loan_id IS NULL GROUP BY source, loan_id), core AS (SELECT * FROM per_loan WHERE source = 'core'), ledger AS (SELECT * FROM per_loan WHERE source = 'ledger'), reconciled AS (SELECT COALESCE(core.loan_id, ledger.loan_id) AS loan_id, CASE WHEN core.n > 1 OR ledger.n > 1 THEN 'DUPLICATE' WHEN ledger.n IS NULL THEN 'MISSING_IN_LEDGER' WHEN core.n IS NULL THEN 'MISSING_IN_CORE' WHEN core.fingerprint = ledger.fingerprint THEN 'MATCH' ELSE 'MISMATCH' END AS status, CASE WHEN core.n = 1 THEN core.fingerprint END AS core_fingerprint, CASE WHEN ledger.n = 1 THEN ledger.fingerprint END AS ledger_fingerprint, core.currency AS core_currency, core.principal AS core_principal, core.interest_rate AS core_interest_rate, core.maturity_date AS core_maturity_date, core.status AS core_status, ledger.currency AS ledger_currency, ledger.principal AS ledger_principal, ledger.interest_rate AS ledger_interest_rate, ledger.maturity_date AS ledger_maturity_date, ledger.status AS ledger_status FROM core FULL JOIN ledger ON core.loan_id = ledger.loan_id) SELECT $run_id AS run_id, loan_id, status, CASE WHEN status = 'MISMATCH' THEN LIST_CONCAT(CASE WHEN core_currency IS DISTINCT FROM ledger_currency THEN ['currency'] ELSE [] END, CASE WHEN core_principal IS DISTINCT FROM ledger_principal THEN ['principal'] ELSE [] END, CASE WHEN core_interest_rate IS DISTINCT FROM ledger_interest_rate THEN ['interest_rate'] ELSE [] END, CASE WHEN core_maturity_date IS DISTINCT FROM ledger_maturity_date THEN ['maturity_date'] ELSE [] END, CASE WHEN core_status IS DISTINCT FROM ledger_status THEN ['status'] ELSE [] END) END AS mismatched_fields, core_fingerprint, ledger_fingerprint FROM reconciled",
+    "total_intermediate_rows": 574992501,
+    "total_intermediate_size_bytes": 118026581752,
+    "total_row_groups_scanned": 434,
+    "total_row_groups_to_scan": 434,
+    "total_rows_scanned": 50000000,
+    "total_time": 526.836537226
+  },
+  "system": {
+    "blocked_thread_time": 184.94632099999998,
+    "peak_buffer_memory": 2015690752,
+    "peak_streaming_buffer_size": 0,
+    "peak_temp_dir_size": 17886871552,
+    "total_bytes_spilled": 89492914176,
+    "total_memory_allocated": 108625657856
+  }
+}
