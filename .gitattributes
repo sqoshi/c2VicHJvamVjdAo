@@ -1,0 +1,2 @@
+tests/reports/** linguist-generated
+*.html linguist-detectable=false
