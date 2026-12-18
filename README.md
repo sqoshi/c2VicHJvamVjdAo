@@ -43,8 +43,6 @@ API: http://localhost:8000/docs, **Authorize** with `admin` / `admin`.
 
 Open the reports after cloning.
 
-![perf histogram](tests/reports/perf/histogram.svg)
-
 ## Assumptions
 
 - Each export is a full daily snapshot, not a delta.
