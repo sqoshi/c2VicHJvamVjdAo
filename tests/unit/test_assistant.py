@@ -13,6 +13,8 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from recon.assistant.guardrail import MAX_QUESTION_CHARS, UnsafeSQLError, validate_sql
 from recon.assistant.llm import (
     RETRY_MESSAGE,
+    SAMPLING_TEMPERATURE,
+    TEMPERATURE,
     FakeLLM,
     LLMError,
     PydanticAILLM,
@@ -30,9 +32,23 @@ class RecordingLLM:
         self.schema = ""
         self.sql = sql
 
-    def generate_sql(self, question: str, schema: str, validate: Callable[[str], str]) -> str:
+    def generate_sql(
+        self, question: str, schema: str, validate: Callable[[str], str], sample: int = 0
+    ) -> str:
         self.schema = schema
         return self.sql
+
+
+class SamplingLLM:
+    def __init__(self, *replies: str | Unanswerable) -> None:
+        self.replies = replies
+        self.samples: list[int] = []
+
+    def generate_sql(
+        self, question: str, schema: str, validate: Callable[[str], str], sample: int = 0
+    ) -> str | Unanswerable:
+        self.samples.append(sample)
+        return self.replies[sample]
 
 
 @pytest.fixture
@@ -282,3 +298,84 @@ def test_a_model_stuck_in_a_loop_twice_is_an_llm_error() -> None:
     with pytest.raises(LLMError, match="token limit reached"):
         PydanticAILLM(FunctionModel(loops), timeout=5).generate_sql("q", "", lambda sql: sql)
     assert calls == 2
+
+
+def test_most_common_query_result_wins(repo: DBRepository) -> None:
+    llm = SamplingLLM(
+        "SELECT count(*) AS n FROM recon_result",
+        "SELECT count(*) AS n FROM loan",
+        "SELECT count(loan_id) AS results FROM recon_result",
+    )
+
+    answer = AssistantService(repo, llm, query_timeout=5, samples=3).ask("How many results are there?")
+
+    assert answer.sql.startswith("SELECT COUNT(*) AS n FROM recon_result")
+    assert answer.rows == [(14,)]
+
+
+def test_sampling_stops_once_a_result_has_the_majority(repo: DBRepository) -> None:
+    llm = SamplingLLM("SELECT 1 AS n", "SELECT 1 AS one", "SELECT 2 AS n")
+
+    AssistantService(repo, llm, query_timeout=5, samples=3).ask("q")
+
+    assert llm.samples == [0, 1]
+
+
+def test_tie_goes_to_the_first_sample(repo: DBRepository) -> None:
+    llm = SamplingLLM("SELECT 1 AS n", "SELECT 2 AS n")
+
+    answer = AssistantService(repo, llm, query_timeout=5, samples=2).ask("q")
+
+    assert answer.rows == [(1,)]
+
+
+def test_majority_may_decline(repo: DBRepository) -> None:
+    llm = SamplingLLM(Unanswerable(reason="Not about loans."), "SELECT 1 AS n", Unanswerable(reason="No."))
+
+    answer = AssistantService(repo, llm, query_timeout=5, samples=3).ask("q")
+
+    assert answer == Unanswerable(reason="Not about loans.")
+
+
+def test_a_rejected_sample_does_not_vote(repo: DBRepository, monkeypatch: pytest.MonkeyPatch) -> None:
+    llm = SamplingLLM("DELETE FROM recon_result", "SELECT 2 AS n", "SELECT 1 AS n")
+    executed: list[str] = []
+    run_query = repo.run_query
+    monkeypatch.setattr(
+        repo,
+        "run_query",
+        lambda sql, timeout, max_rows: executed.append(sql) or run_query(sql, timeout, max_rows),
+    )
+
+    answer = AssistantService(repo, llm, query_timeout=5, samples=3).ask("q")
+
+    assert answer.rows == [(2,)]
+    assert not any("DELETE" in sql for sql in executed)
+
+
+def test_all_samples_failing_raises_the_last_error(repo: DBRepository) -> None:
+    llm = SamplingLLM("DROP TABLE loan", "SELECT made_up_column FROM recon_result")
+
+    with pytest.raises(ValueError, match="does not match the database schema"):
+        AssistantService(repo, llm, query_timeout=5, samples=2).ask("q")
+
+
+def test_samples_get_their_own_seeds_and_a_higher_temperature() -> None:
+    settings: list[tuple[object, object]] = []
+
+    def model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        model_settings = info.model_settings or {}
+        settings.append((model_settings.get("seed"), model_settings.get("temperature")))
+        return ModelResponse(parts=[TextPart(json.dumps(sql_output("SELECT 1")))])
+
+    PydanticAILLM(FunctionModel(model), timeout=5).generate_sql("q", "", lambda sql: sql)
+    llm = PydanticAILLM(FunctionModel(model), timeout=5, temperature=SAMPLING_TEMPERATURE)
+    for sample in range(3):
+        llm.generate_sql("q", "", lambda sql: sql, sample)
+
+    assert settings == [
+        (1, TEMPERATURE),
+        (1, SAMPLING_TEMPERATURE),
+        (3, SAMPLING_TEMPERATURE),
+        (5, SAMPLING_TEMPERATURE),
+    ]

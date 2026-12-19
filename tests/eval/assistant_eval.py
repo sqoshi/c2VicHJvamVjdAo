@@ -110,7 +110,7 @@ def answer_with(service: AssistantService) -> Callable[[str], Reply]:
 
 
 def evaluate(
-    llm: LLM, database: Path, model: str, query_timeout: float, repeat: int = 1
+    llm: LLM, database: Path, model: str, query_timeout: float, repeat: int = 1, samples: int = 1
 ) -> EvaluationReport[str, Reply, CaseMetadata]:
     logger = logging.getLogger("recon.assistant.llm")
     usage = LlmUsage(logging.INFO)
@@ -118,14 +118,14 @@ def evaluate(
     logger.setLevel(logging.INFO)
     try:
         with DBRepository(database, MEMORY_LIMIT, read_only=True) as repo:
-            task = answer_with(AssistantService(repo, llm, query_timeout))
+            task = answer_with(AssistantService(repo, llm, query_timeout, samples))
             return load_dataset().evaluate_sync(
                 task,
-                name=f"{model} {TEXT_TO_SQL.version}",
+                name=f"{model} {TEXT_TO_SQL.version} samples={samples}",
                 max_concurrency=1,
                 progress=False,
                 repeat=repeat,
-                metadata={"model": model, "prompt_version": TEXT_TO_SQL.version},
+                metadata={"model": model, "prompt_version": TEXT_TO_SQL.version, "samples": samples},
             )
     finally:
         logger.removeHandler(usage)
@@ -142,12 +142,14 @@ def pass_rate_per_category(report: EvaluationReport[str, Reply, CaseMetadata]) -
     return {category: f"{sum(results)}/{len(results)}" for category, results in sorted(passed.items())}
 
 
-def save_report(report: EvaluationReport[str, Reply, CaseMetadata], model: str, console: Console) -> Path:
+def save_report(
+    report: EvaluationReport[str, Reply, CaseMetadata], model: str, console: Console, samples: int = 1
+) -> Path:
     history = REPORTS / "history"
     history.mkdir(parents=True, exist_ok=True)
     started = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     dumped = EvaluationReportAdapter.dump_json(report, indent=2)
-    name = f"{started}_{re.sub(r'[^A-Za-z0-9.-]+', '-', model)}_{TEXT_TO_SQL.version}.json"
+    name = f"{started}_{re.sub(r'[^A-Za-z0-9.-]+', '-', model)}_{TEXT_TO_SQL.version}_samples{samples}.json"
     (history / name).write_bytes(dumped)
     path = REPORTS / "report.json"
     path.write_bytes(dumped)
@@ -167,12 +169,13 @@ def main() -> None:
     llm_timeout = float(os.environ.get("RECON_LLM_TIMEOUT", "120"))
     query_timeout = float(os.environ.get("RECON_QUERY_TIMEOUT", "10"))
     repeat = int(os.environ.get("EVAL_REPEAT", "1"))
+    samples = int(os.environ.get("RECON_LLM_SAMPLES", "1"))
     baseline_path = os.environ.get("EVAL_BASELINE")
     baseline = load_report(Path(baseline_path)) if baseline_path else None
     with tempfile.TemporaryDirectory() as directory:
         database = build_database(Path(directory))
-        llm = create_llm(model, llm_timeout)
-        report = evaluate(llm, database, model, query_timeout, repeat)
+        llm = create_llm(model, llm_timeout, samples)
+        report = evaluate(llm, database, model, query_timeout, repeat, samples)
     console = Console(record=True, width=140)
     report.print(
         console=console,
@@ -182,7 +185,7 @@ def main() -> None:
         include_reasons=True,
     )
     console.print(pass_rate_per_category(report))
-    path = save_report(report, model, console)
+    path = save_report(report, model, console, samples)
     console.print(f"report saved to {path} and {path.with_suffix('.html')}")
 
 

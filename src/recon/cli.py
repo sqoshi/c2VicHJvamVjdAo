@@ -119,11 +119,19 @@ def ask(
     ] = None,
     llm_timeout: Annotated[
         float,
-        typer.Option(min=1, envvar="RECON_LLM_TIMEOUT", help="Seconds the LLM may take for one question."),
+        typer.Option(min=1, envvar="RECON_LLM_TIMEOUT", help="Seconds the LLM may take for one sample."),
     ] = 30.0,
     query_timeout: Annotated[
         float, typer.Option(min=1, envvar="RECON_QUERY_TIMEOUT", help="Seconds the generated query may run.")
     ] = 10.0,
+    samples: Annotated[
+        int,
+        typer.Option(
+            min=1,
+            envvar="RECON_LLM_SAMPLES",
+            help="Queries sampled per question, one after another; the most common result wins.",
+        ),
+    ] = 1,
 ) -> None:
     """Answer a question with SQL from an LLM, checked by a guardrail and run read-only."""
     options: GlobalOptions = ctx.obj
@@ -131,7 +139,8 @@ def ask(
         raise typer.BadParameter("no database yet; run `recon ingest` first", param_hint="'--database'")
     try:
         with DBRepository(options.database, options.memory_limit, read_only=True) as repo:
-            answer = AssistantService(repo, create_llm(model, llm_timeout), query_timeout).ask(question)
+            llm = create_llm(model, llm_timeout, samples)
+            answer = AssistantService(repo, llm, query_timeout, samples).ask(question)
     except (LLMError, ValueError) as e:
         typer.echo(f"Cannot answer: {e}", err=True)
         raise typer.Exit(1) from e
