@@ -42,6 +42,7 @@ services:
     environment:
       RECON_MEMORY_LIMIT: ${RECON_MEMORY_LIMIT:-750MB}
       RECON_LLM_MODEL: ${RECON_LLM_MODEL:-}
+      RECON_EMBEDDING_MODEL: ${RECON_EMBEDDING_MODEL:-}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
     extra_hosts:
       - "host.docker.internal:host-gateway"

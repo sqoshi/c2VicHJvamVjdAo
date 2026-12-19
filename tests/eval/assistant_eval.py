@@ -8,13 +8,16 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
+import yaml
 from pydantic import BaseModel
+from pydantic_ai import Embedder
 from pydantic_evals import Dataset
-from pydantic_evals.dataset import increment_eval_metric
+from pydantic_evals.dataset import increment_eval_metric, set_eval_attribute
 from pydantic_evals.evaluators import EvaluationReason, Evaluator, EvaluatorContext
 from pydantic_evals.reporting import EvaluationReport, EvaluationReportAdapter
 from rich.console import Console
 
+from recon.assistant.cache import SemanticCache
 from recon.assistant.guardrail import UnsafeSQLError
 from recon.assistant.llm import LLM, LLMError, Unanswerable, create_llm
 from recon.assistant.prompts import TEXT_TO_SQL
@@ -25,6 +28,7 @@ from recon.pipeline.service import PipelineService
 
 DATA = Path(__file__).parents[2] / "data"
 CASES = Path(__file__).with_name("assistant_cases.yaml")
+PARAPHRASES = Path(__file__).with_name("assistant_paraphrases.yaml")
 REPORTS = Path(__file__).parents[1] / "reports" / "eval"
 MEMORY_LIMIT = "256MB"
 
@@ -69,10 +73,18 @@ class LlmUsage(logging.Handler):
             increment_eval_metric("input_tokens", getattr(record, "input_tokens", 0))
             increment_eval_metric("output_tokens", getattr(record, "output_tokens", 0))
             increment_eval_metric("llm_requests", getattr(record, "requests", 0))
+        if record.getMessage() == "question cache lookup":
+            increment_eval_metric("cache_hits", int(getattr(record, "hit", False)))
+            set_eval_attribute("cache_similarity", getattr(record, "similarity", None))
 
 
-def load_dataset() -> Dataset[str, Reply, CaseMetadata]:
-    return Dataset[str, Reply, CaseMetadata].from_file(CASES, custom_evaluator_types=[Correct, Outcome])
+def load_dataset(paraphrased: bool = False) -> Dataset[str, Reply, CaseMetadata]:
+    dataset = Dataset[str, Reply, CaseMetadata].from_file(CASES, custom_evaluator_types=[Correct, Outcome])
+    if paraphrased:
+        paraphrases = yaml.safe_load(PARAPHRASES.read_text())
+        for case in dataset.cases:
+            case.inputs = paraphrases[case.name]
+    return dataset
 
 
 def build_database(directory: Path) -> Path:
@@ -110,25 +122,33 @@ def answer_with(service: AssistantService) -> Callable[[str], Reply]:
 
 
 def evaluate(
-    llm: LLM, database: Path, model: str, query_timeout: float, repeat: int = 1
+    llm: LLM,
+    database: Path,
+    model: str,
+    query_timeout: float,
+    repeat: int = 1,
+    cache: SemanticCache | None = None,
+    paraphrased: bool = False,
 ) -> EvaluationReport[str, Reply, CaseMetadata]:
-    logger = logging.getLogger("recon.assistant.llm")
+    loggers = [logging.getLogger("recon.assistant.llm"), logging.getLogger("recon.assistant.cache")]
     usage = LlmUsage(logging.INFO)
-    logger.addHandler(usage)
-    logger.setLevel(logging.INFO)
+    for logger in loggers:
+        logger.addHandler(usage)
+        logger.setLevel(logging.INFO)
     try:
         with DBRepository(database, MEMORY_LIMIT, read_only=True) as repo:
-            task = answer_with(AssistantService(repo, llm, query_timeout))
-            return load_dataset().evaluate_sync(
+            task = answer_with(AssistantService(repo, llm, query_timeout, cache))
+            return load_dataset(paraphrased).evaluate_sync(
                 task,
-                name=f"{model} {TEXT_TO_SQL.version}",
+                name=f"{model} {TEXT_TO_SQL.version}{' paraphrased' if paraphrased else ''}",
                 max_concurrency=1,
                 progress=False,
                 repeat=repeat,
                 metadata={"model": model, "prompt_version": TEXT_TO_SQL.version},
             )
     finally:
-        logger.removeHandler(usage)
+        for logger in loggers:
+            logger.removeHandler(usage)
 
 
 def pass_rate_per_category(report: EvaluationReport[str, Reply, CaseMetadata]) -> dict[str, str]:
@@ -167,12 +187,20 @@ def main() -> None:
     llm_timeout = float(os.environ.get("RECON_LLM_TIMEOUT", "120"))
     query_timeout = float(os.environ.get("RECON_QUERY_TIMEOUT", "10"))
     repeat = int(os.environ.get("EVAL_REPEAT", "1"))
+    paraphrased = os.environ.get("EVAL_PARAPHRASED") == "1"
+    embedding_model = os.environ.get("RECON_EMBEDDING_MODEL")
+    cache_path = os.environ.get("EVAL_CACHE")
+    threshold = float(os.environ.get("RECON_CACHE_THRESHOLD", "0.9"))
     baseline_path = os.environ.get("EVAL_BASELINE")
     baseline = load_report(Path(baseline_path)) if baseline_path else None
     with tempfile.TemporaryDirectory() as directory:
         database = build_database(Path(directory))
         llm = create_llm(model, llm_timeout)
-        report = evaluate(llm, database, model, query_timeout, repeat)
+        if embedding_model and cache_path:
+            with SemanticCache(Path(cache_path), Embedder(embedding_model), threshold) as cache:
+                report = evaluate(llm, database, model, query_timeout, repeat, cache, paraphrased)
+        else:
+            report = evaluate(llm, database, model, query_timeout, repeat, paraphrased=paraphrased)
     console = Console(record=True, width=140)
     report.print(
         console=console,

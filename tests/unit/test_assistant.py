@@ -1,15 +1,18 @@
 import asyncio
 import json
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path
 
 import pytest
 from conftest import DATA, MEMORY_LIMIT
-from pydantic_ai import capture_run_messages
+from pydantic_ai import Embedder, capture_run_messages
+from pydantic_ai.embeddings import EmbeddingResult, EmbeddingSettings, TestEmbeddingModel
+from pydantic_ai.embeddings.base import EmbedInputType
 from pydantic_ai.exceptions import ModelHTTPError, ModelServerError, OutputTokenLimitExceeded
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
+from recon.assistant.cache import SemanticCache
 from recon.assistant.guardrail import MAX_QUESTION_CHARS, UnsafeSQLError, validate_sql
 from recon.assistant.llm import (
     RETRY_MESSAGE,
@@ -282,3 +285,100 @@ def test_a_model_stuck_in_a_loop_twice_is_an_llm_error() -> None:
     with pytest.raises(LLMError, match="token limit reached"):
         PydanticAILLM(FunctionModel(loops), timeout=5).generate_sql("q", "", lambda sql: sql)
     assert calls == 2
+
+
+# --- question cache -------------------------------------------------------------------------------
+class KnownEmbeddings(TestEmbeddingModel):
+    def __init__(self, vectors: Mapping[str, list[float]]) -> None:
+        super().__init__()
+        self.vectors = vectors
+
+    async def embed(
+        self,
+        inputs: str | Sequence[str],
+        *,
+        input_type: EmbedInputType,
+        settings: EmbeddingSettings | None = None,
+    ) -> EmbeddingResult:
+        result = await super().embed(inputs, input_type=input_type, settings=settings)
+        result.embeddings = [self.vectors[text] for text in result.inputs]
+        return result
+
+
+QUESTION_VECTORS = {
+    "How many results are there?": [1.0, 0.0, 0.0],
+    "What is the number of results?": [0.99, 0.1, 0.0],
+    "Which loans are missing in the ledger?": [0.0, 1.0, 0.0],
+}
+
+
+class CountingLLM(RecordingLLM):
+    def __init__(self, sql: str = "SELECT count(*) AS results FROM recon_result") -> None:
+        super().__init__(sql)
+        self.calls = 0
+
+    def generate_sql(self, question: str, schema: str, validate: Callable[[str], str]) -> str:
+        self.calls += 1
+        return super().generate_sql(question, schema, validate)
+
+
+@pytest.fixture
+def cache(tmp_path: Path) -> Iterator[SemanticCache]:
+    embedder = Embedder(KnownEmbeddings(QUESTION_VECTORS))
+    with SemanticCache(tmp_path / "question_cache.duckdb", embedder, threshold=0.9) as cache:
+        yield cache
+
+
+def test_a_similar_question_reuses_the_cached_query(repo: DBRepository, cache: SemanticCache) -> None:
+    llm = CountingLLM()
+    service = AssistantService(repo, llm, query_timeout=5, cache=cache)
+
+    first = service.ask("How many results are there?")
+    second = service.ask("What is the number of results?")
+
+    assert llm.calls == 1
+    assert first == second
+
+
+def test_a_different_question_goes_to_the_model(repo: DBRepository, cache: SemanticCache) -> None:
+    llm = CountingLLM()
+    service = AssistantService(repo, llm, query_timeout=5, cache=cache)
+
+    service.ask("How many results are there?")
+    service.ask("Which loans are missing in the ledger?")
+
+    assert llm.calls == 2
+
+
+def test_a_cached_query_goes_through_the_guardrail_again(
+    repo: DBRepository, cache: SemanticCache, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cache, "find", lambda embedding, scope: "DELETE FROM recon_result")
+    llm = CountingLLM()
+
+    with pytest.raises(UnsafeSQLError):
+        AssistantService(repo, llm, query_timeout=5, cache=cache).ask("How many results are there?")
+
+    assert llm.calls == 0
+
+
+def test_only_queries_that_ran_are_cached(repo: DBRepository, cache: SemanticCache) -> None:
+    failing = AssistantService(
+        repo, CountingLLM("SELECT made_up_column FROM recon_result"), query_timeout=5, cache=cache
+    )
+    with pytest.raises(ValueError):
+        failing.ask("How many results are there?")
+    llm = CountingLLM()
+
+    AssistantService(repo, llm, query_timeout=5, cache=cache).ask("What is the number of results?")
+
+    assert llm.calls == 1
+
+
+def test_a_failing_embedding_model_skips_the_cache(repo: DBRepository, tmp_path: Path) -> None:
+    with SemanticCache(tmp_path / "cache.duckdb", Embedder(KnownEmbeddings({})), threshold=0.9) as cache:
+        answer = AssistantService(repo, CountingLLM(), query_timeout=5, cache=cache).ask(
+            "How many results are there?"
+        )
+
+    assert answer.rows == [(14,)]

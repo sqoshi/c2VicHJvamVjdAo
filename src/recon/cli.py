@@ -1,13 +1,17 @@
 import logging
+from collections.abc import Generator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated
 
 import typer
+from pydantic_ai import Embedder
 from rich.console import Console
 from rich.table import Table
 
 from recon import __version__
+from recon.assistant.cache import SemanticCache
 from recon.assistant.llm import LLMError, Unanswerable, create_llm
 from recon.assistant.service import AssistantService
 from recon.db.repository import DBRepository
@@ -124,14 +128,35 @@ def ask(
     query_timeout: Annotated[
         float, typer.Option(min=1, envvar="RECON_QUERY_TIMEOUT", help="Seconds the generated query may run.")
     ] = 10.0,
+    embedding_model: Annotated[
+        str | None,
+        typer.Option(
+            envvar="RECON_EMBEDDING_MODEL",
+            help="Embedding model for the question cache, e.g. ollama:nomic-embed-text (off when not set).",
+        ),
+    ] = None,
+    cache_threshold: Annotated[
+        float,
+        typer.Option(
+            min=0,
+            max=1,
+            envvar="RECON_CACHE_THRESHOLD",
+            help="Cosine similarity from which a cached query answers a new question.",
+        ),
+    ] = 0.9,
 ) -> None:
     """Answer a question with SQL from an LLM, checked by a guardrail and run read-only."""
     options: GlobalOptions = ctx.obj
     if not options.database.exists():
         raise typer.BadParameter("no database yet; run `recon ingest` first", param_hint="'--database'")
     try:
-        with DBRepository(options.database, options.memory_limit, read_only=True) as repo:
-            answer = AssistantService(repo, create_llm(model, llm_timeout), query_timeout).ask(question)
+        with (
+            DBRepository(options.database, options.memory_limit, read_only=True) as repo,
+            _open_cache(options.database, embedding_model, cache_threshold) as cache,
+        ):
+            answer = AssistantService(repo, create_llm(model, llm_timeout), query_timeout, cache).ask(
+                question
+            )
     except (LLMError, ValueError) as e:
         typer.echo(f"Cannot answer: {e}", err=True)
         raise typer.Exit(1) from e
@@ -143,6 +168,19 @@ def ask(
     for row in answer.rows:
         table.add_row(*[str(value) for value in row])
     Console().print(table)
+
+
+@contextmanager
+def _open_cache(
+    database: Path, embedding_model: str | None, threshold: float
+) -> Generator[SemanticCache | None]:
+    if embedding_model is None:
+        yield None
+        return
+    with SemanticCache(
+        database.with_name("question_cache.duckdb"), Embedder(embedding_model), threshold
+    ) as cache:
+        yield cache
 
 
 def _contract_violated(error: ContractError) -> typer.Exit:
