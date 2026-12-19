@@ -22,7 +22,9 @@ class ReferenceLLM:
             case.inputs: case.metadata.reference_sql for case in load_dataset().cases if case.metadata
         }
 
-    def generate_sql(self, question: str, schema: str, validate: Callable[[str], str]) -> str | Unanswerable:
+    def generate_sql(
+        self, question: str, schema: str, validate: Callable[[str], str], sample: int = 0
+    ) -> str | Unanswerable:
         sql = self._sql[question]
         return sql if sql is not None else Unanswerable(reason="reference declines")
 
@@ -76,7 +78,9 @@ def test_saved_report_loads_back_for_a_baseline_comparison(
 
 def test_failures_keep_their_reason_in_the_report(tmp_path: Path) -> None:
     class BrokenLLM:
-        def generate_sql(self, question: str, schema: str, validate: Callable[[str], str]) -> str:
+        def generate_sql(
+            self, question: str, schema: str, validate: Callable[[str], str], sample: int = 0
+        ) -> str:
             raise LLMError("LLM failed: status_code: 500")
 
     report = evaluate(BrokenLLM(), build_database(tmp_path), "broken", query_timeout=5)
@@ -87,7 +91,9 @@ def test_failures_keep_their_reason_in_the_report(tmp_path: Path) -> None:
 
 def test_a_case_may_accept_another_shape_of_the_same_answer(tmp_path: Path) -> None:
     class OneRowLLM:
-        def generate_sql(self, question: str, schema: str, validate: Callable[[str], str]) -> str:
+        def generate_sql(
+            self, question: str, schema: str, validate: Callable[[str], str], sample: int = 0
+        ) -> str:
             if question != "Which fields differ for loan LN-0014?":
                 return "SELECT 1 WHERE false"
             return "SELECT mismatched_fields FROM recon_result WHERE loan_id = 'LN-0014'"

@@ -200,6 +200,11 @@ flowchart LR
 - Generated SQL is untrusted: guardrails on the question (200 chars, invisible characters, tag escaping)
   and on the SQL (one `SELECT`, allowlisted tables, blocklisted heavy functions, `LIMIT` 100).
 - Every answer shows its SQL; the prompt is versioned and evaluated.
+- A rejected query goes back to the model once with the reason (self-correction with validator feedback).
+- Self-consistency is opt-in: `RECON_LLM_SAMPLES=3` samples up to three queries one after another (one model
+  server), at temperature 0.7, and returns the most common result; it stops once a result has the majority.
+  On the eval with `qwen3:4b` it scored 32/34 against 30/34 for one sample, at 2.3x the tokens and 2.1x the
+  latency (4.4 s to 9.3 s per question). One run of 34 cases, so the default stays one sample.
 
 ### Ops
 

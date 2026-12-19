@@ -16,6 +16,8 @@ log = logging.getLogger(__name__)
 
 
 MAX_SQL_RETRIES = 1
+TEMPERATURE = 0.2
+SAMPLING_TEMPERATURE = 0.7
 OUTPUT_TOKENS_PER_RUN = (800, 1000)
 RERUN_AFTER = (OutputTokenLimitExceeded, ModelServerError)
 RETRY_MESSAGE = (
@@ -42,7 +44,7 @@ class LLMError(Exception):
 
 class LLM(Protocol):
     def generate_sql(
-        self, question: str, schema: str, validate: Callable[[str], str]
+        self, question: str, schema: str, validate: Callable[[str], str], sample: int = 0
     ) -> str | Unanswerable: ...
 
 
@@ -72,7 +74,9 @@ class FakeLLM:
         "delete the mismatched loans": "DELETE FROM recon_result WHERE status = 'MISMATCH'",
     }
 
-    def generate_sql(self, question: str, schema: str, validate: Callable[[str], str]) -> str | Unanswerable:
+    def generate_sql(
+        self, question: str, schema: str, validate: Callable[[str], str], sample: int = 0
+    ) -> str | Unanswerable:
         key = " ".join(question.lower().split()).rstrip("?")
         if key not in self.canned_sql:
             return Unanswerable(reason=f"FakeLLM only knows these questions: {', '.join(self.canned_sql)}")
@@ -80,8 +84,9 @@ class FakeLLM:
 
 
 class PydanticAILLM:
-    def __init__(self, model: str | Model, timeout: float) -> None:
+    def __init__(self, model: str | Model, timeout: float, temperature: float = TEMPERATURE) -> None:
         self._timeout = timeout
+        self._temperature = temperature
         self.configured_model = model if isinstance(model, str) else model.model_name
         self._agent: Agent[Callable[[str], str], GeneratedSQL | Unanswerable] = Agent(
             model,
@@ -93,7 +98,9 @@ class PydanticAILLM:
         )
         self._agent.output_validator(_check_model_output)
 
-    def generate_sql(self, question: str, schema: str, validate: Callable[[str], str]) -> str | Unanswerable:
+    def generate_sql(
+        self, question: str, schema: str, validate: Callable[[str], str], sample: int = 0
+    ) -> str | Unanswerable:
         deadline = time.monotonic() + self._timeout
         for run, max_tokens in enumerate(OUTPUT_TOKENS_PER_RUN, start=1):
             try:
@@ -105,8 +112,8 @@ class PydanticAILLM:
                         max_tokens=max_tokens,
                         max_retries=0,
                         request_timeout=self._timeout / (MAX_SQL_RETRIES + 1),
-                        temperature=0.2,
-                        seed=run,
+                        temperature=self._temperature,
+                        seed=sample * len(OUTPUT_TOKENS_PER_RUN) + run,
                         openai_reasoning_effort="none",
                     ),
                     usage_limits=UsageLimits(
@@ -127,6 +134,7 @@ class PydanticAILLM:
                         "prompt_version": TEXT_TO_SQL.version,
                         "configured_model": self.configured_model,
                         "error": str(e),
+                        "sample": sample,
                         "run": run,
                         "rerun": rerun,
                         "outcome": "error",
@@ -141,6 +149,8 @@ class PydanticAILLM:
             extra={
                 "prompt_version": TEXT_TO_SQL.version,
                 "configured_model": self.configured_model,
+                "sample": sample,
+                "temperature": self._temperature,
                 "provider": response.provider_name,
                 "response_model_name": response.model_name,
                 "response_model_id": response.model_id,
@@ -174,5 +184,6 @@ def _check_model_output(
         raise ModelRetry(f"{RETRY_MESSAGE} Reason: {e}") from e
 
 
-def create_llm(model: str | None, timeout: float) -> LLM:
-    return PydanticAILLM(model, timeout) if model else FakeLLM()
+def create_llm(model: str | None, timeout: float, samples: int = 1) -> LLM:
+    temperature = TEMPERATURE if samples == 1 else SAMPLING_TEMPERATURE
+    return PydanticAILLM(model, timeout, temperature) if model else FakeLLM()
